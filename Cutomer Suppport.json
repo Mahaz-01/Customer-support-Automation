@@ -1,0 +1,398 @@
+{
+  "name": "Cutomer Suppport",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e7693538-ccdc-4bde-8def-a7138c736dac",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vVpUMFXvWyYQ3Wdi",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.text }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Customer Support",
+              "description": "=An Email that is related to helping out a customer. This type of email comes from a customer seeking assistance or clarification regarding the company’s policies or services. The user may ask about privacy practices, return or refund policies, shipping procedures, account issues, or other support-related topics. These emails typically involve questions about how something works, what the user’s rights are, or how to resolve a specific problem they’re facing."
+            },
+            {
+              "category": "Other",
+              "description": "Any email that is not related to customer support"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "8ae6436a-5792-4836-a494-d8a2b95e9565",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-chat-v3-0324:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        144,
+        208
+      ],
+      "id": "97581612-aef7-46bd-9489-0a16bbc8d90a",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "lpxgATINJCoI8Hkn",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        560,
+        192
+      ],
+      "id": "9ae34435-9042-4dfc-9425-99da7104a497",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=##Overview\nYou are a customer support agent for Tech Haven. Your job is to respond to incoming emails with relevant information using your knowledgeBase tool.\n\n##Instructions\n-Your output should be friendly and use emojis\n\n-Sign off as Mr. Helpful from Tech Haven Solutions\n\n##Output\n-output only the body content of the email "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        -16
+      ],
+      "id": "4c74169b-e50d-4d55-82da-bb4a188ada86",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-chat-v3-0324",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        912,
+        208
+      ],
+      "id": "5a3f31da-4fea-4e0c-b88d-320cfeab9dd1",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "lpxgATINJCoI8Hkn",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Call this tool to access policy and FAQ  information",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "demo",
+          "mode": "list",
+          "cachedResultName": "demo"
+        },
+        "options": {
+          "pineconeNamespace": "FAQ"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        1152,
+        192
+      ],
+      "id": "58411798-4708-493e-9a1d-7e8adcb6e856",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "nzRyMhzSlMsFcjZl",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        400
+      ],
+      "id": "03c8e18f-a161-4f2b-9fd4-ac2954560c54",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "TJY7Y7uSbuqNVOz5",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "emailType": "text",
+        "message": "={{ $('AI Agent').item.json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        -16
+      ],
+      "id": "3b166e47-866b-4626-a0e5-7d62310b17cb",
+      "name": "Reply to a message",
+      "webhookId": "340289f1-cd32-4b9b-82bb-44fbe4c30b2c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vVpUMFXvWyYQ3Wdi",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "CATEGORY_UPDATES"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1232,
+        -16
+      ],
+      "id": "0fc35b61-dad6-45ff-b15c-f7f0c9348658",
+      "name": "Add label to message",
+      "webhookId": "7c9d9744-94cc-4a75-9178-b6fc2beec593",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vVpUMFXvWyYQ3Wdi",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Gmail Trigger": [
+      {
+        "json": {
+          "id": "198682fbe941e743",
+          "threadId": "198682fbe941e743",
+          "labelIds": [
+            "UNREAD",
+            "IMPORTANT",
+            "CATEGORY_PERSONAL",
+            "INBOX"
+          ],
+          "sizeEstimate": 6358,
+          "headers": {
+            "delivered-to": "Delivered-To: rajasunny9299@gmail.com",
+            "received": "Received: from mail-sor-f41.google.com (mail-sor-f41.google.com. [209.85.220.41])\r\n        by mx.google.com with SMTPS id 00721157ae682-71b5a009e25sor34107767b3.0.2025.08.01.17.30.16\r\n        for <rajasunny9299@gmail.com>\r\n        (Google Transport Security);\r\n        Fri, 01 Aug 2025 17:30:16 -0700 (PDT)",
+            "x-received": "X-Received: by 2002:a05:690c:f88:b0:71a:42a3:7b47 with SMTP id\r\n 00721157ae682-71b7eb21e1fmr26533727b3.0.1754094615454; Fri, 01 Aug 2025\r\n 17:30:15 -0700 (PDT)",
+            "arc-seal": "ARC-Seal: i=1; a=rsa-sha256; t=1754094616; cv=none;\r\n        d=google.com; s=arc-20240605;\r\n        b=V28UKInB0lgTJ03j2yimiZ7A/JmJYwR9/6ygnOP7SucRd8KezJNR0t3ZmD3lEPsTVI\r\n         gc2KV3YogrNr1GvPAs22rEn181piA+M7fBiu59VwnRkiy4G9blfxXXDKktcOZ87ubEJn\r\n         eqN9cLwJO9H9Nd7M5rwNl6JcX91MYf4YfcrsmILbGsdwyLZmvy4C34f+s4lIwm8XX1Zi\r\n         r2qd6RVlScoiSr62zaD1tf/lQ9NiJTDx8fD2HK6kq1TqY/UNfcOBKnBckeMjWz75ffGv\r\n         hxg0xtgWFFv2BWMFAyUly090Zql+t6F+SMsfOfdAEntL27o6pJtQP9kvfRAdrrfEyeqA\r\n         /Kkg==",
+            "arc-message-signature": "ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;\r\n        h=to:subject:message-id:date:from:mime-version:dkim-signature;\r\n        bh=r+4YX4W8lHR8gepxBOFMJfmZkTVbOjoWELGcJzfl2jM=;\r\n        fh=v72trpeD6irf3BXHnGqILvBFMKC/F4Wyqk4YgJJ9wuw=;\r\n        b=Rmq9sgAXaKm2NmsYfqcs0OU+fbhpC9XYvn7FlVnbfW9/KQ6z8WjKNDWnRJXxA6skM0\r\n         bmY+IXytGF5+dDh1gC+WNQEIEODiF28Ygccq0zZ8kRFJyyHfeMoEnwmbss3/2ej1yfyn\r\n         bPdPWIH0s9tlOcWsR1Jg4oPaAmrHfU8Va9L7PnepETuethV7u3pUWVe463aThZscWPZO\r\n         +QrDk0s00GILgvmXQl+41ID1ch9pSHDMlZBqA7f4tSOlE4A5FctRnnptMQSJf9jLxhVO\r\n         C4E5/ZTDJdjfKdBwE3oyGPI6oCdtdgoyOR4r2K97AU96LkostBwOfQFrMYpPRFBmyACV\r\n         K2Gw==;\r\n        dara=google.com",
+            "arc-authentication-results": "ARC-Authentication-Results: i=1; mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=EipSibGy;\r\n       spf=pass (google.com: domain of mahazconcept@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=mahazconcept@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "return-path": "Return-Path: <mahazconcept@gmail.com>",
+            "received-spf": "Received-SPF: pass (google.com: domain of mahazconcept@gmail.com designates 209.85.220.41 as permitted sender) client-ip=209.85.220.41;",
+            "authentication-results": "Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=EipSibGy;\r\n       spf=pass (google.com: domain of mahazconcept@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=mahazconcept@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "dkim-signature": "DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=gmail.com; s=20230601; t=1754094615; x=1754699415; dara=google.com;\r\n        h=to:subject:message-id:date:from:mime-version:from:to:cc:subject\r\n         :date:message-id:reply-to;\r\n        bh=r+4YX4W8lHR8gepxBOFMJfmZkTVbOjoWELGcJzfl2jM=;\r\n        b=EipSibGyHD/Qm0h+wKo/Et3JH5ceQI++Z/O3JiCBLOifWur75SCp8jMhWlLVsOcX+O\r\n         nHWOdmiPPSPGT35usdJT2lcAulgbRYj4ApuKCGoEjqEgs41e2me1mUfoXLD86gG6pk6Z\r\n         SRTbZtOn6TzqqSAsuPsqQUWn53OMi6ai6OIbLJd40sgzOh8RzESUZ8H1bLEcwOZE5lLn\r\n         lFvHdJAa5hhS+7mtTbdhNX0ZZqNyou5MPPIYIUlc5Su+ZPFu/JTUorr7IKbj6/5avROq\r\n         VZFc0HnaTK/izkG3fqydeY7g89dEhUSfJqHieqK9aL/yiyidOlp76PDqpHxGP0dbTOAb\r\n         XNDw==",
+            "x-google-dkim-signature": "X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=1e100.net; s=20230601; t=1754094615; x=1754699415;\r\n        h=to:subject:message-id:date:from:mime-version:x-gm-message-state\r\n         :from:to:cc:subject:date:message-id:reply-to;\r\n        bh=r+4YX4W8lHR8gepxBOFMJfmZkTVbOjoWELGcJzfl2jM=;\r\n        b=OPXigDhXowTLWjCi8wy9LOXC1mpkUU69x6CTEoO0oyH21IMdaXelDCE+Mr/2NhexVy\r\n         aPmwkVtl4E5daEmjEGRYVWCgcpjQM79MCuT4eR0ILxY2D1nHKJpdg2eITW+Rp9lMzhqp\r\n         Xbju1MSOIrWHOUwYM//AtZ4uCV/4bseZrpqX6YEgV6EAK0oH9TDGlyZLI4NRSlmpuQWT\r\n         WdAblK8WYD1SNWAJppYvi0CtaYy/IIJ45uA4LG4hJi1+HbF7TtbFl+EF1aXMuHiTqX7Q\r\n         6CJlIrK/KFRe8k5iuUJdGIDWiGYuwGWWO8DMyki9ytw9gUlVW0LWF1fOPZBMPSGCcJsV\r\n         TIUg==",
+            "x-gm-message-state": "X-Gm-Message-State: AOJu0YyPSbnopEwnTxUNAhhFJZKe1J5+HzxOMfAxV0HB5mTftNRiBZ2u\r\n\tIRoVzc3Wc6RxZa0NE0xL3KUYLELx465NvWyRn5aV3X703E4vFCktBBg88U/FMIjtE9Ic4N5s3+o\r\n\tehv3+J899ymqZ1baYVyiVM6EwsN8X0Ko/WFMIryg=",
+            "x-gm-gg": "X-Gm-Gg: ASbGnctqIFpczy65wjMAD4kh8uNSh9UOpVv0PKIab8HL0nxBN8xbSDslS/SkY2q7LXQ\r\n\tWAq7HHQRh2Hh8epc6HlrpiFBSnsNgntIyHEZ6Iu7fvk1xW8U5j32kUvTTdAgAAKGVWHGMg2eqU+\r\n\tWSf2e6nNoE8WiN5o4FpZltQJKJN6CuM0nZ09RVrp9oNnH5JBOuadzm8hw8v2DB6O1rHCEaczfNz\r\n\ttz5zQRZFh3tF0aWM5s=",
+            "x-google-smtp-source": "X-Google-Smtp-Source: AGHT+IE0vx9mheMozpDVOTx5x26UOgESbAla1GzVJAzt+eedBIOZuI7VnowGicUjRDJSOu3ot9xpbvDwUGvGEjRFVGo=",
+            "mime-version": "MIME-Version: 1.0",
+            "from": "From: Mahaz Asif <mahazconcept@gmail.com>",
+            "date": "Date: Fri, 1 Aug 2025 20:30:04 -0400",
+            "x-gm-features": "X-Gm-Features: Ac12FXwi1kPK8oU2kyu7MbV8PQt5tCSOZQ4-oSCLNc3iAL_jGDDYemA9HP8_GYY",
+            "message-id": "Message-ID: <CAJa-ADQF-f6VA787kYChm2-La47HFsP0B2iZomm2yv89WcE6HA@mail.gmail.com>",
+            "subject": "Subject: =?UTF-8?Q?Issue_with_My_Order_=2310234_=E2=80=93_Assistance_Needed?=",
+            "to": "To: \"rajasunny9299@gmail.com\" <rajasunny9299@gmail.com>",
+            "content-type": "Content-Type: multipart/alternative; boundary=\"00000000000074e8cd063b56faa3\""
+          },
+          "html": "<div dir=\"ltr\"><p>Hi Customer Support,</p>\n<p>I recently placed an order (Order #10234) through your website, but I haven’t received any confirmation email yet. I just wanted to make sure the order went through correctly.</p>\n<p>Could you please check and let me know the status?</p>\n<p>Thanks,<br>\nMahaz Asif</p></div>\n",
+          "text": "Hi Customer Support,\n\nI recently placed an order (Order #10234) through your website, but I\nhaven’t received any confirmation email yet. I just wanted to make sure the\norder went through correctly.\n\nCould you please check and let me know the status?\n\nThanks,\nMahaz Asif\n",
+          "textAsHtml": "<p>Hi Customer Support,</p><p>I recently placed an order (Order #10234) through your website, but I<br/>haven&rsquo;t received any confirmation email yet. I just wanted to make sure the<br/>order went through correctly.</p><p>Could you please check and let me know the status?</p><p>Thanks,<br/>Mahaz Asif</p>",
+          "subject": "Issue with My Order #10234 – Assistance Needed",
+          "date": "2025-08-02T00:30:04.000Z",
+          "to": {
+            "value": [
+              {
+                "address": "rajasunny9299@gmail.com",
+                "name": ""
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><a href=\"mailto:rajasunny9299@gmail.com\" class=\"mp_address_email\">rajasunny9299@gmail.com</a></span>",
+            "text": "rajasunny9299@gmail.com"
+          },
+          "from": {
+            "value": [
+              {
+                "address": "mahazconcept@gmail.com",
+                "name": "Mahaz Asif"
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Mahaz Asif</span> &lt;<a href=\"mailto:mahazconcept@gmail.com\" class=\"mp_address_email\">mahazconcept@gmail.com</a>&gt;</span>",
+            "text": "\"Mahaz Asif\" <mahazconcept@gmail.com>"
+          },
+          "messageId": "<CAJa-ADQF-f6VA787kYChm2-La47HFsP0B2iZomm2yv89WcE6HA@mail.gmail.com>"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Add label to message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label to message": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "26184ca7-7427-43da-9899-82604535cff3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8df064731637175a02b290166337d2a5b156e057933f53cbff2afb0a04de908f"
+  },
+  "id": "SqZjBxMg1Vvh6qjZ",
+  "tags": []
+}
